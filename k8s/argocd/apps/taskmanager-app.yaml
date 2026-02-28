@@ -1,0 +1,51 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: taskmanager
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+  labels:
+    app.kubernetes.io/part-of: portfolio
+  annotations:
+    # Link to runbook for operators
+    notifications.argoproj.io/subscribe.on-degraded.slack: devops-alerts
+spec:
+  project: portfolio
+
+  source:
+    repoURL: https://github.com/abenbjohn10/devops-portfolio.git
+    targetRevision: HEAD
+    path: helm/taskmanager
+    helm:
+      valueFiles:
+        - values.yaml
+        # Override with values-dev.yaml for dev; values-prod.yaml for prod
+        # ArgoCD ApplicationSet can parameterize this per environment
+
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: taskmanager
+
+  syncPolicy:
+    automated:
+      prune: true      # Remove resources deleted from git
+      selfHeal: true   # Revert manual kubectl changes
+    syncOptions:
+      - CreateNamespace=true
+      - ApplyOutOfSyncOnly=true
+      - PrunePropagationPolicy=foreground
+      - PruneLast=true
+    retry:
+      limit: 3
+      backoff:
+        duration: 5s
+        factor: 2
+        maxDuration: 3m
+
+  # Health checks — ArgoCD waits for these before marking Synced+Healthy
+  ignoreDifferences:
+    - group: apps
+      kind: Deployment
+      jsonPointers:
+        - /spec/replicas  # Allow HPA to manage replicas without triggering drift

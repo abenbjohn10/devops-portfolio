@@ -1,0 +1,100 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: taskmanager-slo-alerts
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack
+    app: kube-prometheus-stack
+spec:
+  groups:
+    # ── SLO: 99.5% availability over 30-day rolling window ─────────────────
+    # Error budget: 0.5% of requests = ~2.16 hours/month
+    # Using multi-window burn-rate alerting (Google SRE workbook Chapter 5)
+    - name: taskmanager.slo.availability
+      rules:
+
+        # ── Recording rules — pre-compute error ratios ─────────────────────
+        - record: job:http_requests_total:rate5m
+          expr: |
+            sum(rate(http_requests_total{
+              namespace="taskmanager",
+              job="taskmanager-backend"
+            }[5m]))
+
+        - record: job:http_errors_total:rate5m
+          expr: |
+            sum(rate(http_requests_total{
+              namespace="taskmanager",
+              job="taskmanager-backend",
+              status=~"5.."
+            }[5m]))
+
+        - record: job:http_error_ratio:rate5m
+          expr: |
+            job:http_errors_total:rate5m / job:http_requests_total:rate5m
+
+        - record: job:http_error_ratio:rate1h
+          expr: |
+            sum(rate(http_requests_total{
+              namespace="taskmanager",
+              job="taskmanager-backend",
+              status=~"5.."
+            }[1h]))
+            /
+            sum(rate(http_requests_total{
+              namespace="taskmanager",
+              job="taskmanager-backend"
+            }[1h]))
+
+        - record: job:http_error_ratio:rate6h
+          expr: |
+            sum(rate(http_requests_total{
+              namespace="taskmanager",
+              job="taskmanager-backend",
+              status=~"5.."
+            }[6h]))
+            /
+            sum(rate(http_requests_total{
+              namespace="taskmanager",
+              job="taskmanager-backend"
+            }[6h]))
+
+        # ── Fast burn: consuming budget 14.4x faster than allowed ──────────
+        # Fires if we'd exhaust the monthly budget in ~2 hours
+        - alert: SLOAvailabilityFastBurn
+          expr: |
+            job:http_error_ratio:rate5m > (14.4 * 0.005)
+            and
+            job:http_error_ratio:rate1h > (14.4 * 0.005)
+          for: 2m
+          labels:
+            severity: critical
+            slo: availability
+            team: platform
+          annotations:
+            summary: "SLO: Fast burn — availability budget burning rapidly"
+            description: >-
+              Error ratio is {{ $value | humanizePercentage }} (5m window).
+              At this rate, the monthly 0.5% error budget will be exhausted in ~2 hours.
+              Immediate action required.
+            runbook_url: "https://github.com/abenbjohn10/devops-portfolio/blob/main/docs/runbook.md#slo-fast-burn"
+
+        # ── Slow burn: consuming budget 6x faster than allowed ─────────────
+        # Fires if we'd exhaust the budget in ~5 days
+        - alert: SLOAvailabilitySlowBurn
+          expr: |
+            job:http_error_ratio:rate1h > (6 * 0.005)
+            and
+            job:http_error_ratio:rate6h > (6 * 0.005)
+          for: 15m
+          labels:
+            severity: warning
+            slo: availability
+            team: platform
+          annotations:
+            summary: "SLO: Slow burn — availability budget draining"
+            description: >-
+              Error ratio is {{ $value | humanizePercentage }} (1h window).
+              At this rate, the monthly error budget will be exhausted in ~5 days.
+            runbook_url: "https://github.com/abenbjohn10/devops-portfolio/blob/main/docs/runbook.md#slo-slow-burn"

@@ -1,0 +1,34 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: app-of-apps
+  namespace: argocd
+  # Finalizer cascades deletion to child apps
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+  labels:
+    app.kubernetes.io/part-of: portfolio
+spec:
+  project: portfolio
+
+  source:
+    repoURL: https://github.com/abenbjohn10/devops-portfolio.git
+    targetRevision: HEAD
+    # This directory contains taskmanager-app.yaml and monitoring-app.yaml
+    path: k8s/argocd/apps
+    directory:
+      recurse: false
+      # Exclude this file itself from child processing
+      exclude: app-of-apps.yaml
+
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ApplyOutOfSyncOnly=true

@@ -1,0 +1,20 @@
+# Pinned ArgoCD version — update deliberately, not automatically.
+# To upgrade: change the version tag and review the changelog first.
+#
+# Install: kubectl apply -n argocd -f argocd-install.yaml
+# Version pinned to v2.13.2 (stable as of 2025-Q4)
+#
+# Source: https://github.com/argoproj/argo-cd/releases/tag/v2.13.2
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: argocd-version-ref
+  namespace: argocd
+  annotations:
+    # Actual install is done via the setup.sh script using the URL below.
+    # This file exists to pin the version in git for auditability.
+    argocd.install.url: "https://raw.githubusercontent.com/argoproj/argo-cd/v2.13.2/manifests/install.yaml"
+    argocd.version: "v2.13.2"
+data:
+  version: "v2.13.2"
+  install_url: "https://raw.githubusercontent.com/argoproj/argo-cd/v2.13.2/manifests/install.yaml"

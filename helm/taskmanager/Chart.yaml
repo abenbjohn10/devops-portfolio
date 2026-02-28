@@ -1,0 +1,19 @@
+apiVersion: v2
+name: taskmanager
+description: A multi-service task management platform demonstrating production DevOps practices
+type: application
+
+# chart version — bump when chart templates/values change
+version: 0.1.0
+
+# appVersion — the application release being packaged; updated by CI
+appVersion: "latest"
+
+keywords:
+  - taskmanager
+  - devops
+  - portfolio
+
+maintainers:
+  - name: DevOps Portfolio
+    email: portfolio@example.com

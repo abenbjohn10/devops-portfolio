@@ -1,0 +1,42 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: portfolio
+  namespace: argocd
+  # Finalizer prevents accidental deletion while apps are using this project
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  description: "DevOps Portfolio — TaskManager Platform"
+
+  # Only allow syncing from our own repo
+  sourceRepos:
+    - "https://github.com/abenbjohn10/devops-portfolio.git"
+    - "https://charts.bitnami.com/bitnami"
+    - "https://prometheus-community.github.io/helm-charts"
+
+  # Restrict which cluster namespaces ArgoCD can manage
+  destinations:
+    - namespace: taskmanager
+      server: https://kubernetes.default.svc
+    - namespace: monitoring
+      server: https://kubernetes.default.svc
+    - namespace: argocd
+      server: https://kubernetes.default.svc
+
+  # Whitelist only the resource types we actually use
+  clusterResourceWhitelist:
+    - group: ""
+      kind: Namespace
+    - group: "rbac.authorization.k8s.io"
+      kind: ClusterRole
+    - group: "rbac.authorization.k8s.io"
+      kind: ClusterRoleBinding
+
+  namespaceResourceWhitelist:
+    - group: "*"
+      kind: "*"
+
+  # Prevent orphaned resources from accumulating
+  orphanedResources:
+    warn: true

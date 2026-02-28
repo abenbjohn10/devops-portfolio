@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TaskManager</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>TaskManager</h1>
+      <span class="subtitle">DevOps Portfolio Project</span>
+    </header>
+
+    <section class="create-task">
+      <h2>New Task</h2>
+      <form id="task-form">
+        <input type="text" id="title" placeholder="Task title" required maxlength="255" />
+        <textarea id="description" placeholder="Description (optional)" maxlength="1000"></textarea>
+        <button type="submit">Add Task</button>
+      </form>
+    </section>
+
+    <section class="task-list">
+      <h2>Tasks <span id="task-count" class="badge">0</span></h2>
+      <div id="filters">
+        <button class="filter-btn active" data-filter="all">All</button>
+        <button class="filter-btn" data-filter="active">Active</button>
+        <button class="filter-btn" data-filter="completed">Completed</button>
+      </div>
+      <ul id="tasks"></ul>
+      <p id="empty-state" class="empty">No tasks yet. Add one above!</p>
+    </section>
+  </div>
+  <script src="/app.js"></script>
+</body>
+</html>

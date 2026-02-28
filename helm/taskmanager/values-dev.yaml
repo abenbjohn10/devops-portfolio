@@ -1,0 +1,21 @@
+# Dev overrides — lower resource footprint, debug logging
+backend:
+  replicaCount: 1
+  env:
+    LOG_LEVEL: debug
+  hpa:
+    enabled: false
+  pdb:
+    enabled: false
+
+frontend:
+  replicaCount: 1
+  hpa:
+    enabled: false
+
+postgres:
+  persistence:
+    size: 1Gi
+
+redis:
+  enabled: true
